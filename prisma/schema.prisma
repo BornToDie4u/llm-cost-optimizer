@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Model {
+  id                        String         @id @default(cuid())
+  provider                  String
+  modelKey                  String         @unique
+  displayName               String
+  modelCategory             String // flagship | mid-tier | smallest
+  inputPricePerMillion      Decimal        @db.Decimal(12, 6)
+  outputPricePerMillion     Decimal        @db.Decimal(12, 6)
+  cacheWritePricePerMillion Decimal?       @db.Decimal(12, 6)
+  cacheReadPricePerMillion  Decimal?       @db.Decimal(12, 6)
+  batchPricingDetails       Json?
+  supportedTasks            String[]
+  qualityTierMetadata       Json
+  officialPricingUrl        String
+  pricingCheckedAt          DateTime
+  isActive                  Boolean        @default(true)
+  createdAt                 DateTime       @default(now())
+  updatedAt                 DateTime       @updatedAt
+  workloadLines             WorkloadLine[]
+
+  @@index([provider, isActive])
+}
+
+model Report {
+  id                   String         @id @default(cuid())
+  publicId             String         @unique
+  createdAt            DateTime       @default(now())
+  calculationVersion   String
+  pricingSnapshotAt    DateTime
+  inputAssumptions     Json
+  baselineMonthlyCost  Decimal        @db.Decimal(14, 6)
+  optimizedMonthlyCost Decimal        @db.Decimal(14, 6)
+  monthlySavings       Decimal        @db.Decimal(14, 6)
+  annualSavings        Decimal        @db.Decimal(14, 6)
+  savingsPercent       Decimal        @db.Decimal(6, 2)
+  resultPayload        Json
+  workloadLines        WorkloadLine[]
+  leads                Lead[]
+
+  @@index([publicId])
+}
+
+model WorkloadLine {
+  id                    String   @id @default(cuid())
+  reportId              String
+  report                Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  modelKey              String
+  model                 Model?   @relation(fields: [modelKey], references: [modelKey])
+  provider              String
+  requestsPerMonth      Int
+  inputTokensPerReq     Int
+  outputTokensPerReq    Int
+  taskType              String
+  qualityRequirement    String
+  repeatedPrefixPercent Int
+  batchEligiblePercent  Int
+  fieldProvenance       Json?
+  createdAt             DateTime @default(now())
+
+  @@index([reportId])
+}
+
+model Lead {
+  id               String   @id @default(cuid())
+  reportId         String
+  report           Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  email            String
+  companyName      String?
+  role             String?
+  monthlySpendBand String?
+  emailSentAt      DateTime?
+  emailError       String?
+  createdAt        DateTime @default(now())
+
+  @@unique([reportId, email])
+  @@index([reportId])
+}
+
+model PricingSource {
+  id         String   @id @default(cuid())
+  provider   String
+  officialUrl String
+  sourceType String
+  checkedAt  DateTime
+  notes      String?
+}
+
+model DailySpendLedger {
+  dateKey       String   @id // YYYY-MM-DD in UTC
+  spentMicroUsd BigInt   @default(0)
+  requestCount  Int      @default(0)
+  updatedAt     DateTime @updatedAt
+}
