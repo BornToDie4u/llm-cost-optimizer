@@ -8,5 +8,6 @@ npm run test
 ```
 
 ## Test Inventory
-- `tests/unit/pricing/smoke.test.ts` — Decimal-safe USD formatting and non-negative clamping (`npm run test`).
-- `tests/unit/pricing/storage.test.ts` — Browser-persisted workload draft saving, loading, and malformed-JSON recovery (`npm run test`).
+- `tests/unit/pricing/smoke.test.ts` (2 tests) — Decimal-safe USD formatting and non-negative clamping.
+- `tests/unit/pricing/storage.test.ts` (2 tests) — Browser-persisted workload draft saving, loading, and malformed-JSON recovery.
+- `tests/unit/intake/intake.test.ts` (6 tests) — Valid AI intake acceptance & provenance, unknown `modelKey` rejection, malformed JSON fallback, timeout abort fallback, AI-disabled fallback, and atomic `$5/day` spend guard concurrency/cap enforcement.

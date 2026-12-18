@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Copy, Plus, Trash2, AlertCircle, CheckCircle2 } from "lucide-react";
 import {
   QUALITY_REQUIREMENTS,
@@ -10,11 +10,7 @@ import {
   type WorkloadLineInput,
 } from "@/features/workload/types";
 import { workloadFormSchema } from "@/features/workload/schemas";
-import {
-  createDefaultWorkloadLine,
-  loadPersistedWorkloads,
-  savePersistedWorkloads,
-} from "@/features/workload/form/storage";
+import { createDefaultWorkloadLine } from "@/features/workload/form/storage";
 import {
   MODEL_CATALOGUE,
   PROVIDERS,
@@ -24,33 +20,26 @@ import type { ProviderId } from "@/lib/pricing/types";
 
 type FieldErrors = Record<string, string>;
 
-export function WorkloadForm() {
-  const [workloads, setWorkloads] = useState<WorkloadLineInput[]>(() => [
-    createDefaultWorkloadLine(1),
-  ]);
-  const [hydrated, setHydrated] = useState(false);
-  const [recoveredNotice, setRecoveredNotice] = useState(false);
+interface WorkloadFormProps {
+  workloads: WorkloadLineInput[];
+  onWorkloadsChange: (
+    next:
+      | WorkloadLineInput[]
+      | ((prev: WorkloadLineInput[]) => WorkloadLineInput[])
+  ) => void;
+  recoveredNotice?: boolean;
+}
+
+export function WorkloadForm({
+  workloads,
+  onWorkloadsChange,
+  recoveredNotice = false,
+}: WorkloadFormProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitStatus, setSubmitStatus] = useState<string | null>(null);
 
-  useEffect(() => {
-    const loaded = loadPersistedWorkloads();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setWorkloads(loaded.workloads);
-    setRecoveredNotice(loaded.recoveredFromInvalid);
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    savePersistedWorkloads(workloads);
-  }, [workloads, hydrated]);
-
-  function updateLine(
-    index: number,
-    patch: Partial<WorkloadLineInput>
-  ) {
-    setWorkloads((prev) =>
+  function updateLine(index: number, patch: Partial<WorkloadLineInput>) {
+    onWorkloadsChange((prev) =>
       prev.map((line, i) => (i === index ? { ...line, ...patch } : line))
     );
     setSubmitStatus(null);
@@ -63,7 +52,7 @@ export function WorkloadForm() {
   }
 
   function addLine() {
-    setWorkloads((prev) => [
+    onWorkloadsChange((prev) => [
       ...prev,
       createDefaultWorkloadLine(prev.length + 1, true),
     ]);
@@ -71,7 +60,7 @@ export function WorkloadForm() {
   }
 
   function duplicateLine(index: number) {
-    setWorkloads((prev) => {
+    onWorkloadsChange((prev) => {
       const source = prev[index];
       if (!source) return prev;
       const copy: WorkloadLineInput = {
@@ -91,7 +80,7 @@ export function WorkloadForm() {
 
   function removeLine(index: number) {
     if (workloads.length <= 1) return;
-    setWorkloads((prev) => prev.filter((_, i) => i !== index));
+    onWorkloadsChange((prev) => prev.filter((_, i) => i !== index));
     setErrors({});
     setSubmitStatus(null);
   }
@@ -172,7 +161,6 @@ export function WorkloadForm() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {/* Label */}
               <div>
                 <label
                   htmlFor={`wl-${index}-label`}
@@ -186,7 +174,9 @@ export function WorkloadForm() {
                   value={line.label}
                   onChange={(e) => updateLine(index, { label: e.target.value })}
                   aria-invalid={Boolean(err("label"))}
-                  aria-describedby={err("label") ? `wl-${index}-label-err` : undefined}
+                  aria-describedby={
+                    err("label") ? `wl-${index}-label-err` : undefined
+                  }
                   className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
                   placeholder="e.g., Support Bot"
                 />
@@ -197,7 +187,6 @@ export function WorkloadForm() {
                 )}
               </div>
 
-              {/* Provider */}
               <div>
                 <label
                   htmlFor={`wl-${index}-provider`}
@@ -221,7 +210,6 @@ export function WorkloadForm() {
                 </select>
               </div>
 
-              {/* Model */}
               <div>
                 <label
                   htmlFor={`wl-${index}-model`}
@@ -244,7 +232,6 @@ export function WorkloadForm() {
                 </select>
               </div>
 
-              {/* Requests per month */}
               <div>
                 <label
                   htmlFor={`wl-${index}-requests`}
@@ -280,7 +267,6 @@ export function WorkloadForm() {
                 )}
               </div>
 
-              {/* Input tokens */}
               <div>
                 <label
                   htmlFor={`wl-${index}-input`}
@@ -317,7 +303,6 @@ export function WorkloadForm() {
                 )}
               </div>
 
-              {/* Output tokens */}
               <div>
                 <label
                   htmlFor={`wl-${index}-output`}
@@ -354,7 +339,6 @@ export function WorkloadForm() {
                 )}
               </div>
 
-              {/* Task type */}
               <div>
                 <label
                   htmlFor={`wl-${index}-task`}
@@ -380,7 +364,6 @@ export function WorkloadForm() {
                 </select>
               </div>
 
-              {/* Quality requirement */}
               <div>
                 <label
                   htmlFor={`wl-${index}-quality`}
@@ -407,7 +390,6 @@ export function WorkloadForm() {
                 </select>
               </div>
 
-              {/* Repeated prefix % */}
               <div>
                 <label
                   htmlFor={`wl-${index}-prefix`}
@@ -447,7 +429,6 @@ export function WorkloadForm() {
                 )}
               </div>
 
-              {/* Batch eligible % */}
               <div>
                 <label
                   htmlFor={`wl-${index}-batch`}
